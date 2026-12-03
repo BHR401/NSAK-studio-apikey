@@ -170,12 +170,12 @@
 </head>
 <body>
   <div class="container">
-    <h1>Quản lý & Lưu API Key (nsak-401)</h1>
-    <p class="desc">Gợi ý key dạng <code>nsak-401-...</code> (10–15 ký tự cuối), lưu vào trình duyệt và cấp cho các trang HTML cùng origin.</p>
+    <h1>Quản lý &amp; Lưu API Key (nsak-401)</h1>
+    <p class="desc">Gợi ý key dạng <code>nsak-401-...</code> (20–30 ký tự cuối), lưu vào trình duyệt và cấp cho các trang HTML cùng origin.</p>
 
     <div class="row">
       <input id="keyLabel" type="text" placeholder="Tên gợi nhớ (vd: Key chính, App 2...)" />
-      <button type="button" onclick="suggestKey()">Gợi ý Key (10–15)</button>
+      <button type="button" onclick="suggestKey()">Gợi ý Key (20–30)</button>
     </div>
 
     <div class="row">
@@ -187,7 +187,7 @@
     <div id="statusMsg" class="status"></div>
 
     <div class="active-box">
-      <div class="active-label">API Key Đang Lưu & Kích Hoạt</div>
+      <div class="active-label">API Key Đang Lưu &amp; Kích Hoạt</div>
       <div id="activeKeyDisplay" class="key-preview">Chưa có key nào được lưu</div>
       <div class="row" style="margin-bottom: 0;">
         <button type="button" class="btn-small" onclick="toggleActiveVisibility()">Hiện/Ẩn Key</button>
@@ -201,7 +201,7 @@
   <script>
     const STORAGE_KEYS = "custom_api_keys_v1";
     const STORAGE_ACTIVE = "custom_active_api_key_id_v1";
-    const KEY_PATTERN = /^nsak-401-[A-Za-z0-9]{10,15}$/;
+    const KEY_PATTERN = /^nsak-401-[A-Za-z0-9]{20,30}$/;
 
     let showActivePlain = false;
 
@@ -225,7 +225,7 @@
 
     function generateSuggestedKey() {
       const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-      const len = Math.floor(Math.random() * 6) + 10; // 10 đến 15 ký tự
+      const len = Math.floor(Math.random() * 11) + 20; // 20 đến 30 ký tự
       const arr = new Uint32Array(len);
       crypto.getRandomValues(arr);
       let suffix = "";
@@ -259,7 +259,7 @@
       }
 
       if (!KEY_PATTERN.test(secret)) {
-        setStatus("Key phải có dạng nsak-401- theo sau là 10 đến 15 ký tự chữ hoặc số.", true);
+        setStatus("Key phải có dạng nsak-401- theo sau là 20 đến 30 ký tự chữ hoặc số.", true);
         return;
       }
 
