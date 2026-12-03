@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NSAK studio/apikey</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --danger: #dc2626;
+      --success: #16a34a;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .container {
+      max-width: 700px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 20px;
+    }
+
+    .desc {
+      margin: 0 0 20px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    input[type="text"],
+    input[type="password"] {
+      flex: 1;
+      min-width: 220px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+    }
+
+    button {
+      padding: 10px 14px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      background: #e2e8f0;
+      color: var(--text);
+      transition: 0.15s ease;
+    }
+
+    button:hover {
+      filter: brightness(0.96);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-danger {
+      background: #fee2e2;
+      color: var(--danger);
+    }
+
+    .btn-small {
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+
+    .active-box {
+      margin-top: 18px;
+      padding: 14px;
+      border: 1px solid #bfdbfe;
+      background: #eff6ff;
+      border-radius: 10px;
+    }
+
+    .active-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--primary);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .key-preview {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      word-break: break-all;
+      background: #fff;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid #dbeafe;
+      margin-bottom: 10px;
+    }
+
+    .list {
+      margin-top: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .item-name {
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    .item-key {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: var(--muted);
+      word-break: break-all;
+    }
+
+    .status {
+      margin-top: 10px;
+      font-size: 13px;
+      min-height: 18px;
+      color: var(--success);
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Quản lý & Lưu API Key (nsak-401)</h1>
+    <p class="desc">Gợi ý key dạng <code>nsak-401-...</code> (10–15 ký tự cuối), lưu vào trình duyệt và cấp cho các trang HTML cùng origin.</p>
+
+    <div class="row">
+      <input id="keyLabel" type="text" placeholder="Tên gợi nhớ (vd: Key chính, App 2...)" />
+      <button type="button" onclick="suggestKey()">Gợi ý Key (10–15)</button>
+    </div>
+
+    <div class="row">
+      <input id="keyInput" type="password" placeholder="Nhập hoặc bấm Gợi ý Key..." />
+      <button type="button" onclick="toggleInputVisibility()">Hiện/Ẩn</button>
+      <button type="button" class="btn-primary" onclick="saveKey()">Lưu Key</button>
+    </div>
+
+    <div id="statusMsg" class="status"></div>
+
+    <div class="active-box">
+      <div class="active-label">API Key Đang Lưu & Kích Hoạt</div>
+      <div id="activeKeyDisplay" class="key-preview">Chưa có key nào được lưu</div>
+      <div class="row" style="margin-bottom: 0;">
+        <button type="button" class="btn-small" onclick="toggleActiveVisibility()">Hiện/Ẩn Key</button>
+        <button type="button" class="btn-small btn-primary" onclick="copyActiveKey()">Copy Key</button>
+      </div>
+    </div>
+
+    <div id="keyList" class="list"></div>
+  </div>
+
+  <script>
+    const STORAGE_KEYS = "custom_api_keys_v1";
+    const STORAGE_ACTIVE = "custom_active_api_key_id_v1";
+    const KEY_PATTERN = /^nsak-401-[A-Za-z0-9]{10,15}$/;
+
+    let showActivePlain = false;
+
+    function loadKeys() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEYS)) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveKeysList(list) {
+      localStorage.setItem(STORAGE_KEYS, JSON.stringify(list));
+    }
+
+    function setStatus(msg, isError = false) {
+      const el = document.getElementById("statusMsg");
+      el.style.color = isError ? "#dc2626" : "#16a34a";
+      el.textContent = msg;
+    }
+
+    function generateSuggestedKey() {
+      const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+      const len = Math.floor(Math.random() * 6) + 10; // 10 đến 15 ký tự
+      const arr = new Uint32Array(len);
+      crypto.getRandomValues(arr);
+      let suffix = "";
+      for (let i = 0; i < len; i++) {
+        suffix += chars[arr[i] % chars.length];
+      }
+      return `nsak-401-${suffix}`;
+    }
+
+    function suggestKey() {
+      const input = document.getElementById("keyInput");
+      input.type = "text";
+      input.value = generateSuggestedKey();
+      setStatus(`Đã gợi ý key (${input.value.length - 9} ký tự đuôi). Bấm 'Lưu Key' để lưu.`);
+    }
+
+    function toggleInputVisibility() {
+      const input = document.getElementById("keyInput");
+      input.type = input.type === "password" ? "text" : "password";
+    }
+
+    function saveKey() {
+      const labelEl = document.getElementById("keyLabel");
+      const keyEl = document.getElementById("keyInput");
+      const label = labelEl.value.trim() || "Key nsak-401";
+      const secret = keyEl.value.trim();
+
+      if (!secret) {
+        setStatus("Vui lòng nhập hoặc bấm 'Gợi ý Key' trước khi lưu.", true);
+        return;
+      }
+
+      if (!KEY_PATTERN.test(secret)) {
+        setStatus("Key phải có dạng nsak-401- theo sau là 10 đến 15 ký tự chữ hoặc số.", true);
+        return;
+      }
+
+      const list = loadKeys();
+      const newItem = {
+        id: "k_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+        label,
+        secret,
+        createdAt: new Date().toLocaleString("vi-VN")
+      };
+
+      list.unshift(newItem);
+      saveKeysList(list);
+      localStorage.setItem(STORAGE_ACTIVE, newItem.id);
+
+      labelEl.value = "";
+      keyEl.value = "";
+      keyEl.type = "password";
+
+      render();
+      setStatus(`Đã lưu và kích hoạt "${label}". Các trang HTML khác cùng origin đã có thể lấy key này.`);
+    }
+
+    function selectKey(id) {
+      localStorage.setItem(STORAGE_ACTIVE, id);
+      render();
+      setStatus("Đã đổi API key đang kích hoạt.");
+    }
+
+    function deleteKey(id) {
+      const list = loadKeys().filter((item) => item.id !== id);
+      saveKeysList(list);
+      if (localStorage.getItem(STORAGE_ACTIVE) === id) {
+        localStorage.setItem(STORAGE_ACTIVE, list[0]?.id || "");
+      }
+      render();
+      setStatus("Đã xóa key.");
+    }
+
+    function getActiveKeyRecord() {
+      const list = loadKeys();
+      const activeId = localStorage.getItem(STORAGE_ACTIVE);
+      return list.find((item) => item.id === activeId) || list[0] || null;
+    }
+
+    function maskKey(key) {
+      if (!key) return "";
+      if (key.length <= 12) return "*".repeat(key.length);
+      return key.slice(0, 9) + "•".repeat(6) + key.slice(-4);
+    }
+
+    function toggleActiveVisibility() {
+      showActivePlain = !showActivePlain;
+      render();
+    }
+
+    async function copyActiveKey() {
+      const record = getActiveKeyRecord();
+      if (!record) {
+        setStatus("Chưa có key nào được lưu để copy.", true);
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(record.secret);
+        setStatus("Đã copy API key đang kích hoạt.");
+      } catch {
+        setStatus("Không thể copy tự động trên trình duyệt này.", true);
+      }
+    }
+
+    function render() {
+      const list = loadKeys();
+      const activeItem = getActiveKeyRecord();
+
+      const activeDisplay = document.getElementById("activeKeyDisplay");
+      if (activeItem) {
+        activeDisplay.textContent = showActivePlain
+          ? `${activeItem.label}: ${activeItem.secret}`
+          : `${activeItem.label}: ${maskKey(activeItem.secret)}`;
+      } else {
+        activeDisplay.textContent = "Chưa có key nào được lưu";
+      }
+
+      const listEl = document.getElementById("keyList");
+      listEl.innerHTML = "";
+
+      list.forEach((item) => {
+        const isSelected = activeItem && item.id === activeItem.id;
+        const div = document.createElement("div");
+        div.className = "item";
+
+        const info = document.createElement("div");
+        const nameEl = document.createElement("div");
+        nameEl.className = "item-name";
+        nameEl.textContent = `${item.label}${isSelected ? " (Đang dùng)" : ""}`;
+
+        const secretEl = document.createElement("div");
+        secretEl.className = "item-key";
+        secretEl.textContent = `${maskKey(item.secret)} • ${item.createdAt}`;
+
+        info.appendChild(nameEl);
+        info.appendChild(secretEl);
+
+        const actions = document.createElement("div");
+        actions.className = "row";
+        actions.style.marginBottom = "0";
+
+        const useBtn = document.createElement("button");
+        useBtn.type = "button";
+        useBtn.className = "btn-small";
+        useBtn.textContent = "Dùng key này";
+        useBtn.onclick = () => selectKey(item.id);
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn-small btn-danger";
+        delBtn.textContent = "Xóa";
+        delBtn.onclick = () => deleteKey(item.id);
+
+        actions.appendChild(useBtn);
+        actions.appendChild(delBtn);
+
+        div.appendChild(info);
+        div.appendChild(actions);
+        listEl.appendChild(div);
+      });
+    }
+
+    render();
+  </script>
+</body>
+</html>
